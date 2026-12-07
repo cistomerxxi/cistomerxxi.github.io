@@ -17,7 +17,12 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { exportExcel, exportPdf } from "@/lib/export";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import {
+  formatJam,
+  formatRupiah,
+  formatTanggal,
+  namaPelanggan,
+} from "@/lib/format";
 import {
   addDays,
   buildReport,
@@ -371,15 +376,14 @@ export default function ReportsPage() {
                     <li key={s.id} className="flex flex-col gap-1 rounded-lg border p-3">
                       <span className="flex items-center justify-between gap-3">
                         <span className="min-w-0 truncate font-medium">
-                          {s.nomor_transaksi}
+                          {namaPelanggan(s.customers?.nama)}
                         </span>
                         <span className="shrink-0 font-semibold">
                           {formatRupiah(s.total)}
                         </span>
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        {formatTanggal(s.tanggal)}
-                        {s.customers?.nama ? ` · ${s.customers.nama}` : ""}
+                        {formatTanggal(s.tanggal)} · {formatJam(s.created_at)}
                         {s.metode_bayar ? ` · ${s.metode_bayar}` : ""}
                       </span>
                     </li>
@@ -392,7 +396,7 @@ export default function ReportsPage() {
                     <thead className="bg-muted text-left">
                       <tr>
                         <th className="px-3 py-2">Tanggal</th>
-                        <th className="px-3 py-2">No. transaksi</th>
+                        <th className="px-3 py-2">Jam</th>
                         <th className="px-3 py-2">Pelanggan</th>
                         <th className="px-3 py-2">Bayar</th>
                         <th className="px-3 py-2 text-right">Total</th>
@@ -404,7 +408,7 @@ export default function ReportsPage() {
                           <td className="px-3 py-2">
                             {formatTanggal(s.tanggal)}
                           </td>
-                          <td className="px-3 py-2">{s.nomor_transaksi}</td>
+                          <td className="px-3 py-2">{formatJam(s.created_at)}</td>
                           <td className="px-3 py-2">
                             {s.customers?.nama ?? "-"}
                           </td>

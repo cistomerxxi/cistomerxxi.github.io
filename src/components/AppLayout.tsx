@@ -36,7 +36,7 @@ const mainItems: NavItem[] = [
 
 // Menu lain (masuk ke lembar "Lainnya" di HP)
 const moreItems: NavItem[] = [
-  { to: "/impor", label: "Impor Excel", icon: FileSpreadsheet },
+  { to: "/impor", label: "Impor Produk", icon: FileSpreadsheet },
   { to: "/produk", label: "Produk", icon: Package },
   { to: "/pelanggan", label: "Pelanggan", icon: Users },
   { to: "/pengguna", label: "Pengguna", icon: UserCog, adminOnly: true },
@@ -125,16 +125,18 @@ export default function AppLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t bg-background md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 items-end">
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center">
           <BottomTab item={mainItems[0]} />
           <BottomTab item={mainItems[1]} />
-          <div className="flex justify-center">
+          {/* Tombol utama: kapsul penuh warna yang sejajar dengan menu lain, tidak menonjol keluar bilah */}
+          <div className="flex h-16 items-center justify-center px-1">
             <Link
               to="/penjualan/baru"
               aria-label="Catat penjualan baru"
-              className="-mt-6 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
+              className="flex h-12 w-full max-w-20 flex-col items-center justify-center gap-0.5 rounded-2xl bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
             >
-              <Plus className="size-7" />
+              <Plus className="size-5" strokeWidth={2.5} />
+              <span className="text-[11px] font-semibold leading-none">Catat</span>
             </Link>
           </div>
           <BottomTab item={mainItems[2]} />

@@ -15,7 +15,13 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import { formatRupiah, formatTanggal, toDateString } from "@/lib/format";
+import {
+  formatJam,
+  formatRupiah,
+  formatTanggal,
+  namaPelanggan,
+  toDateString,
+} from "@/lib/format";
 import {
   addDays,
   dailyTotals,
@@ -57,9 +63,7 @@ export default function HomePage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("sales")
-        .select(
-          "id, nomor_transaksi, tanggal, total, metode_bayar, customers(nama)",
-        )
+        .select("id, tanggal, created_at, total, metode_bayar, customers(nama)")
         .order("tanggal", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(5);
@@ -102,7 +106,7 @@ export default function HomePage() {
             Ringkasan penjualan toko.
           </p>
         </div>
-        {/* Di HP sudah ada tombol + di bilah bawah */}
+        {/* Di HP sudah ada tombol Catat di bilah bawah */}
         <Button asChild className="hidden md:inline-flex">
           <Link to="/penjualan/baru">
             <Plus /> Penjualan baru
@@ -255,7 +259,7 @@ export default function HomePage() {
               <EmptyState
                 icon={Receipt}
                 title="Belum ada penjualan"
-                description="Catat penjualan pertamamu dengan tombol +."
+                description="Catat penjualan pertamamu dengan tombol Catat."
                 action={
                   <Button asChild>
                     <Link to="/penjualan/baru">
@@ -274,11 +278,10 @@ export default function HomePage() {
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">
-                        {s.nomor_transaksi}
+                        {namaPelanggan(s.customers?.nama)}
                       </span>
                       <span className="block truncate text-sm text-muted-foreground">
-                        {formatTanggal(s.tanggal)}
-                        {s.customers?.nama ? ` · ${s.customers.nama}` : ""}
+                        {formatTanggal(s.tanggal)} · {formatJam(s.created_at)}
                         {s.metode_bayar ? ` · ${s.metode_bayar}` : ""}
                       </span>
                     </span>
