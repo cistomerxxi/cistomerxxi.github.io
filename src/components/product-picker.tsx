@@ -55,7 +55,7 @@ export function ProductPicker({
             ref={inputRef}
             type="search"
             aria-label="Cari produk"
-            placeholder="Ketik nama atau kode produk"
+            placeholder="Ketik nama, brand, atau kode produk"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -68,8 +68,9 @@ export function ProductPicker({
         <div className="max-h-[50vh] overflow-y-auto" aria-live="polite">
           {kosong && (
             <p className="p-3 text-sm text-muted-foreground">
-              Ketik nama atau kode produk untuk melihat saran. Spasi, strip, dan
-              titik tidak masalah: mengetik "02 60" juga menemukan "02-60".
+              Ketik nama, brand, atau kode produk untuk melihat saran. Spasi,
+              strip, dan titik tidak masalah: mengetik "02 60" juga menemukan
+              "02-60".
             </p>
           )}
 
@@ -99,6 +100,8 @@ export function ProductPicker({
             <ul className={loading ? "flex flex-col opacity-60" : "flex flex-col"}>
               {hits.map((p) => {
                 const n = counts.get(p.id) ?? 0;
+                const tampilBrand =
+                  p.brand && !p.nama.toLowerCase().startsWith(p.brand.toLowerCase());
                 return (
                   <li key={p.id}>
                     <button
@@ -112,6 +115,7 @@ export function ProductPicker({
                         </span>
                         <span className="block text-sm text-muted-foreground">
                           {formatRupiah(p.harga)}
+                          {tampilBrand ? ` · ${p.brand}` : ""}
                           {p.sku ? ` · ${p.sku}` : ""}
                         </span>
                       </span>
