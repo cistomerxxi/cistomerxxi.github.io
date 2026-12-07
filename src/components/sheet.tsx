@@ -28,10 +28,10 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="mx-0 mb-0 mt-auto w-full max-w-none rounded-t-2xl border bg-background p-0 text-foreground shadow-lg backdrop:bg-black/50 md:m-auto md:max-w-lg md:rounded-2xl"
+      className="mx-0 mb-0 mt-auto w-full max-w-none rounded-t-3xl border-0 bg-background p-0 text-foreground shadow-[0_-8px_24px_var(--neu-dark)] backdrop:bg-black/40 backdrop:backdrop-blur-sm md:m-auto md:max-w-lg md:rounded-3xl md:shadow-[10px_10px_24px_var(--neu-dark),-6px_-6px_18px_var(--neu-light)]"
     >
       <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted" />
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted neu-inset" />
         <h2 className="mb-2 text-lg font-semibold">{title}</h2>
         {children}
       </div>

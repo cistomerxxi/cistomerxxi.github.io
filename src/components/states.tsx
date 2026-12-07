@@ -32,7 +32,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-muted-foreground/30 p-8 text-center">
       {Icon && <Icon className="size-8 text-muted-foreground" />}
       <p className="font-medium">{title}</p>
       {description && (
