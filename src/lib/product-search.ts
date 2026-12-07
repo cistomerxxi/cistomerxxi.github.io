@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 export type ProductHit = {
   id: string;
   nama: string;
+  brand: string | null;
   sku: string | null;
   harga: number;
   aktif: boolean;
@@ -24,7 +25,8 @@ export function useDebounced<T>(value: T, ms = 250): T {
 
 /**
  * Saran produk saat mengetik. Pencarian dilakukan di database (bukan memuat semua produk):
- * kata awal didahulukan, tanda baca dan spasi diabaikan ("02 60" cocok dengan "02-60").
+ * kata awal didahulukan, tanda baca dan spasi diabaikan ("02 60" cocok dengan "02-60"),
+ * dan brand ikut dicocokkan.
  */
 export function useProductSearch(query: string, onlyActive = true) {
   const q = useDebounced(query.trim(), 250);
