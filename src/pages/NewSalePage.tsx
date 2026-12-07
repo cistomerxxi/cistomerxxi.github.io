@@ -16,18 +16,15 @@ import { useDialogs } from "@/components/dialogs";
 import { supabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import {
-  formatRupiah,
-  formatTanggal,
-  generateNomorTransaksi,
-  toDateString,
-} from "@/lib/format";
+import { formatRupiah, formatTanggal, toDateString } from "@/lib/format";
 
 const METODE_BAYAR = ["Tunai", "Transfer", "QRIS", "Lainnya"] as const;
 
 const itemSchema = z.object({
   product_id: z.string(),
   nama_produk: z.string().trim().min(1, "Nama produk wajib diisi"),
+  // Hanya untuk ditampilkan di kartu item, tidak ikut disimpan
+  brand: z.string(),
   qty: z
     .number({ invalid_type_error: "Qty harus berupa angka" })
     .positive("Qty harus lebih dari 0"),
@@ -37,7 +34,6 @@ const itemSchema = z.object({
 });
 
 const schema = z.object({
-  nomor_transaksi: z.string().trim().min(1, "Nomor transaksi wajib diisi"),
   tanggal: z.string().min(1, "Tanggal wajib diisi"),
   pelanggan: z.string().trim(),
   metode_bayar: z.string(),
@@ -49,6 +45,7 @@ type FormValues = z.infer<typeof schema>;
 const emptyManualItem = {
   product_id: "",
   nama_produk: "",
+  brand: "",
   qty: 1,
   harga_satuan: 0,
 };
@@ -58,7 +55,7 @@ export default function NewSalePage() {
   const qc = useQueryClient();
   const { confirm } = useDialogs();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [ubahDetail, setUbahDetail] = useState(false);
+  const [ubahTanggal, setUbahTanggal] = useState(false);
   const [diterima, setDiterima] = useState(0);
 
   const {
@@ -70,7 +67,6 @@ export default function NewSalePage() {
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      nomor_transaksi: generateNomorTransaksi(),
       tanggal: toDateString(),
       pelanggan: "",
       metode_bayar: "Tunai",
@@ -82,10 +78,7 @@ export default function NewSalePage() {
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
   const items = useWatch({ control, name: "items" }) ?? [];
   const metode = useWatch({ control, name: "metode_bayar" });
-  const [nomor, tanggal] = useWatch({
-    control,
-    name: ["nomor_transaksi", "tanggal"],
-  });
+  const tanggal = useWatch({ control, name: "tanggal" });
 
   const total = items.reduce(
     (sum, i) => sum + (Number(i?.qty) || 0) * (Number(i?.harga_satuan) || 0),
@@ -119,7 +112,6 @@ export default function NewSalePage() {
   const save = useMutation<string, Error, FormValues>({
     mutationFn: async (v) => {
       const { data, error } = await supabase.rpc("create_sale", {
-        p_nomor_transaksi: v.nomor_transaksi,
         p_tanggal: v.tanggal,
         p_pelanggan: v.pelanggan,
         p_metode_bayar: v.metode_bayar,
@@ -137,14 +129,10 @@ export default function NewSalePage() {
     onSuccess: () => {
       toast.success("Penjualan tersimpan");
       qc.invalidateQueries({ queryKey: ["sales"] });
+      qc.invalidateQueries({ queryKey: ["customers"] });
       navigate("/penjualan");
     },
-    onError: (e) =>
-      toast.error(
-        e.message.includes("sales_nomor_transaksi_key")
-          ? "Nomor transaksi sudah dipakai"
-          : friendlyError(e.message),
-      ),
+    onError: (e) => toast.error(friendlyError(e.message)),
   });
 
   // Peringatan bawaan browser kalau tab ditutup saat isian belum disimpan
@@ -166,6 +154,7 @@ export default function NewSalePage() {
       append({
         product_id: p.id,
         nama_produk: p.nama,
+        brand: p.brand ?? "",
         qty: 1,
         harga_satuan: Number(p.harga) || 0,
       });
@@ -190,8 +179,7 @@ export default function NewSalePage() {
     navigate("/penjualan");
   };
 
-  const adaError = Boolean(errors.nomor_transaksi || errors.tanggal);
-  const detailTerbuka = ubahDetail || adaError;
+  const tanggalTerbuka = ubahTanggal || Boolean(errors.tanggal);
 
   return (
     <div className="flex flex-col gap-4">
@@ -201,48 +189,38 @@ export default function NewSalePage() {
         onSubmit={handleSubmit((v) => save.mutate(v))}
         className="flex flex-col gap-6"
       >
-        {/* Nomor dan tanggal sudah terisi otomatis, cukup diringkas */}
+        {/* Tanggal sudah terisi hari ini, cukup diringkas */}
         <section className="flex flex-col gap-3 rounded-lg border p-3">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <p className="min-w-0 truncate text-muted-foreground">
-              {nomor} · {tanggal ? formatTanggal(tanggal) : "-"}
+            <p className="text-muted-foreground">
+              Tanggal:{" "}
+              <span className="font-medium text-foreground">
+                {tanggal ? formatTanggal(tanggal) : "-"}
+              </span>
             </p>
-            {!adaError && (
+            {!errors.tanggal && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setUbahDetail((v) => !v)}
+                onClick={() => setUbahTanggal((v) => !v)}
               >
-                {detailTerbuka ? "Tutup" : "Ubah"}
+                {tanggalTerbuka ? "Tutup" : "Ubah"}
               </Button>
             )}
           </div>
 
-          {detailTerbuka && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="nomor" className="text-sm font-medium">
-                  Nomor transaksi
-                </label>
-                <Input id="nomor" {...register("nomor_transaksi")} />
-                {errors.nomor_transaksi && (
-                  <p className="text-sm text-destructive">
-                    {errors.nomor_transaksi.message}
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="tanggal" className="text-sm font-medium">
-                  Tanggal
-                </label>
-                <Input id="tanggal" type="date" {...register("tanggal")} />
-                {errors.tanggal && (
-                  <p className="text-sm text-destructive">
-                    {errors.tanggal.message}
-                  </p>
-                )}
-              </div>
+          {tanggalTerbuka && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="tanggal" className="text-sm font-medium">
+                Tanggal penjualan
+              </label>
+              <Input id="tanggal" type="date" {...register("tanggal")} />
+              {errors.tanggal && (
+                <p className="text-sm text-destructive">
+                  {errors.tanggal.message}
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -266,7 +244,7 @@ export default function NewSalePage() {
             <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center">
               <ShoppingCart className="size-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                Belum ada item. Pilih produk yang terjual.
+                Belum ada item. Cari produk berdasarkan nama atau brand.
               </p>
               <Button type="button" onClick={() => setPickerOpen(true)}>
                 <Plus /> Pilih produk
@@ -290,6 +268,7 @@ export default function NewSalePage() {
                   type="hidden"
                   {...register(`items.${index}.product_id`)}
                 />
+                <input type="hidden" {...register(`items.${index}.brand`)} />
 
                 <div className="flex items-start justify-between gap-2">
                   {manual ? (
@@ -298,12 +277,12 @@ export default function NewSalePage() {
                         htmlFor={`nama-${index}`}
                         className="text-xs text-muted-foreground"
                       >
-                        Nama produk
+                        Nama item (di luar daftar produk)
                       </label>
                       <Input
                         id={`nama-${index}`}
                         autoFocus={!item?.nama_produk}
-                        placeholder="Ketik nama produk"
+                        placeholder="Ketik nama item"
                         {...register(`items.${index}.nama_produk`)}
                       />
                       {itemErrors?.nama_produk && (
@@ -313,9 +292,14 @@ export default function NewSalePage() {
                       )}
                     </div>
                   ) : (
-                    <p className="min-w-0 flex-1 pt-2.5 font-medium">
-                      {item?.nama_produk}
-                    </p>
+                    <div className="min-w-0 flex-1 pt-1">
+                      <p className="font-medium">{item?.nama_produk}</p>
+                      {item?.brand && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Brand: {item.brand}
+                        </p>
+                      )}
+                    </div>
                   )}
                   <Button
                     type="button"

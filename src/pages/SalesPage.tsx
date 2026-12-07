@@ -14,7 +14,13 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
-import { formatRupiah, formatTanggal, toDateString } from "@/lib/format";
+import {
+  formatJam,
+  formatRupiah,
+  formatTanggal,
+  namaPelanggan,
+  toDateString,
+} from "@/lib/format";
 import type { SaleRow } from "@/lib/reports";
 
 const PAGE_SIZE = 30;
@@ -81,10 +87,9 @@ export default function SalesPage() {
     queryFn: async ({ pageParam }) => {
       let query = supabase
         .from("sales")
-        .select(
-          "id, nomor_transaksi, tanggal, total, metode_bayar, customers(nama)",
-          { count: "exact" },
-        )
+        .select("id, tanggal, created_at, total, metode_bayar, customers(nama)", {
+          count: "exact",
+        })
         .order("tanggal", { ascending: false })
         .order("created_at", { ascending: false })
         .range(pageParam, pageParam + PAGE_SIZE - 1);
@@ -110,8 +115,7 @@ export default function SalesPage() {
   const shown = kata
     ? rows.filter(
         (s) =>
-          s.nomor_transaksi.toLowerCase().includes(kata) ||
-          (s.customers?.nama ?? "").toLowerCase().includes(kata) ||
+          namaPelanggan(s.customers?.nama).toLowerCase().includes(kata) ||
           (s.metode_bayar ?? "").toLowerCase().includes(kata),
       )
     : rows;
@@ -126,6 +130,7 @@ export default function SalesPage() {
     onSuccess: () => {
       toast.success("Penjualan dihapus");
       qc.invalidateQueries({ queryKey: ["sales"] });
+      qc.invalidateQueries({ queryKey: ["customers"] });
     },
     onError: (e) => toast.error(friendlyError(e.message)),
   });
@@ -133,7 +138,7 @@ export default function SalesPage() {
   const onDelete = async (s: SaleRow) => {
     const ok = await confirm({
       title: "Hapus transaksi?",
-      message: `Transaksi ${s.nomor_transaksi} (${formatRupiah(s.total)}) akan dihapus dan tidak bisa dikembalikan.`,
+      message: `Penjualan ${namaPelanggan(s.customers?.nama)} pada ${formatTanggal(s.tanggal)} (${formatRupiah(s.total)}) akan dihapus dan tidak bisa dikembalikan.`,
       confirmLabel: "Hapus",
       destructive: true,
     });
@@ -157,7 +162,7 @@ export default function SalesPage() {
           <Input
             type="search"
             aria-label="Cari transaksi"
-            placeholder="Cari nomor, pelanggan, atau metode bayar"
+            placeholder="Cari nama pelanggan atau metode bayar"
             autoComplete="off"
             className="pl-9"
             value={cari}
@@ -243,7 +248,7 @@ export default function SalesPage() {
           description={
             dari || sampai
               ? "Coba ubah rentang tanggalnya atau pilih Semua."
-              : "Catat penjualan pertamamu dengan tombol + di bawah."
+              : "Catat penjualan pertamamu dengan tombol Catat di bawah."
           }
           action={
             !(dari || sampai) ? (
@@ -287,15 +292,14 @@ export default function SalesPage() {
                 >
                   <span className="flex items-center justify-between gap-3">
                     <span className="min-w-0 truncate font-medium">
-                      {s.nomor_transaksi}
+                      {namaPelanggan(s.customers?.nama)}
                     </span>
                     <span className="shrink-0 font-semibold">
                       {formatRupiah(s.total)}
                     </span>
                   </span>
                   <span className="text-sm text-muted-foreground">
-                    {formatTanggal(s.tanggal)}
-                    {s.customers?.nama ? ` · ${s.customers.nama}` : ""}
+                    {formatTanggal(s.tanggal)} · {formatJam(s.created_at)}
                     {s.metode_bayar ? ` · ${s.metode_bayar}` : ""}
                   </span>
                 </Link>
@@ -310,7 +314,7 @@ export default function SalesPage() {
                 <thead className="bg-muted text-left">
                   <tr>
                     <th className="px-3 py-2">Tanggal</th>
-                    <th className="px-3 py-2">No. transaksi</th>
+                    <th className="px-3 py-2">Jam</th>
                     <th className="px-3 py-2">Pelanggan</th>
                     <th className="px-3 py-2">Bayar</th>
                     <th className="px-3 py-2 text-right">Total</th>
@@ -324,16 +328,16 @@ export default function SalesPage() {
                       className="cursor-pointer border-t hover:bg-accent/50"
                       onClick={() => navigate(`/penjualan/${s.id}`)}
                     >
-                      <td className="px-3 py-2">{formatTanggal(s.tanggal)}</td>
                       <td className="px-3 py-2">
                         <Link
                           to={`/penjualan/${s.id}`}
                           className="font-medium underline underline-offset-4"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {s.nomor_transaksi}
+                          {formatTanggal(s.tanggal)}
                         </Link>
                       </td>
+                      <td className="px-3 py-2">{formatJam(s.created_at)}</td>
                       <td className="px-3 py-2">{s.customers?.nama ?? "-"}</td>
                       <td className="px-3 py-2">{s.metode_bayar ?? "-"}</td>
                       <td className="px-3 py-2 text-right">
@@ -344,7 +348,7 @@ export default function SalesPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            aria-label={`Hapus ${s.nomor_transaksi}`}
+                            aria-label={`Hapus penjualan ${formatTanggal(s.tanggal)} ${formatJam(s.created_at)}`}
                             onClick={(e) => {
                               e.stopPropagation();
                               onDelete(s);

@@ -8,12 +8,17 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import {
+  formatJam,
+  formatRupiah,
+  formatTanggal,
+  namaPelanggan,
+} from "@/lib/format";
 
 type Detail = {
   id: string;
-  nomor_transaksi: string;
   tanggal: string;
+  created_at: string;
   total: number;
   metode_bayar: string | null;
   catatan: string | null;
@@ -30,10 +35,7 @@ type Detail = {
 const rupiahTeks = (n: number) => formatRupiah(n).replace(/\u00a0/g, " ");
 
 function ringkasan(d: Detail) {
-  const baris = [
-    `Transaksi ${d.nomor_transaksi}`,
-    `Tanggal: ${formatTanggal(d.tanggal)}`,
-  ];
+  const baris = [`Penjualan ${formatTanggal(d.tanggal)}, ${formatJam(d.created_at)}`];
   if (d.customers) baris.push(`Pelanggan: ${d.customers.nama}`);
   baris.push("");
   for (const i of d.sale_items) {
@@ -61,7 +63,7 @@ export default function SaleDetailPage() {
       const { data, error } = await supabase
         .from("sales")
         .select(
-          "id, nomor_transaksi, tanggal, total, metode_bayar, catatan, customers(nama, kontak), sale_items(id, nama_produk, qty, harga_satuan, subtotal)",
+          "id, tanggal, created_at, total, metode_bayar, catatan, customers(nama, kontak), sale_items(id, nama_produk, qty, harga_satuan, subtotal)",
         )
         .eq("id", id!)
         .maybeSingle();
@@ -87,7 +89,7 @@ export default function SaleDetailPage() {
   const onDelete = async (d: Detail) => {
     const ok = await confirm({
       title: "Hapus transaksi?",
-      message: `Transaksi ${d.nomor_transaksi} (${formatRupiah(d.total)}) akan dihapus dan tidak bisa dikembalikan.`,
+      message: `Penjualan ${namaPelanggan(d.customers?.nama)} pada ${formatTanggal(d.tanggal)} (${formatRupiah(d.total)}) akan dihapus dan tidak bisa dikembalikan.`,
       confirmLabel: "Hapus",
       destructive: true,
     });
@@ -98,7 +100,10 @@ export default function SaleDetailPage() {
     const text = ringkasan(d);
     try {
       if (typeof navigator.share === "function") {
-        await navigator.share({ title: `Transaksi ${d.nomor_transaksi}`, text });
+        await navigator.share({
+          title: `Penjualan ${formatTanggal(d.tanggal)}`,
+          text,
+        });
       } else {
         await navigator.clipboard.writeText(text);
         toast.success("Ringkasan disalin");
@@ -144,10 +149,10 @@ export default function SaleDetailPage() {
       {data && (
         <>
           <section className="flex flex-col gap-2 rounded-lg border p-4">
-            <p className="text-lg font-semibold">{data.nomor_transaksi}</p>
+            <p className="text-lg font-semibold">
+              {formatTanggal(data.tanggal)} · {formatJam(data.created_at)}
+            </p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">Tanggal</dt>
-              <dd>{formatTanggal(data.tanggal)}</dd>
               <dt className="text-muted-foreground">Pelanggan</dt>
               <dd>
                 {data.customers
