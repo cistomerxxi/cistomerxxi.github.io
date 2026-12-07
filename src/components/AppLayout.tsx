@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { Sheet } from "@/components/sheet";
 import { ListSkeleton } from "@/components/states";
 import { useAuth } from "@/lib/auth";
@@ -114,9 +115,12 @@ export default function AppLayout() {
       </header>
 
       <main className="mx-auto max-w-5xl p-4">
-        <Suspense fallback={<ListSkeleton />}>
-          <Outlet />
-        </Suspense>
+        {/* Kalau satu halaman error, menu tetap ada dan pesan tampil di sini (bukan layar putih) */}
+        <ErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<ListSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       {/* Bilah menu bawah, hanya di HP */}
