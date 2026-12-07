@@ -1,4 +1,4 @@
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { formatJam, formatRupiah, formatTanggal } from "@/lib/format";
 import type { ReportData } from "@/lib/reports";
 
 async function loadExcelJS() {
@@ -44,7 +44,7 @@ export async function exportExcel(r: ReportData) {
   const wt = wb.addWorksheet("Transaksi");
   wt.columns = [
     { header: "Tanggal", key: "tanggal", width: 14 },
-    { header: "No Transaksi", key: "nomor", width: 24 },
+    { header: "Jam", key: "jam", width: 10 },
     { header: "Pelanggan", key: "pelanggan", width: 24 },
     { header: "Metode Bayar", key: "metode", width: 16 },
     { header: "Total", key: "total", width: 18 },
@@ -55,7 +55,7 @@ export async function exportExcel(r: ReportData) {
   for (const s of r.sales) {
     wt.addRow({
       tanggal: new Date(s.tanggal + "T00:00:00Z"),
-      nomor: s.nomor_transaksi,
+      jam: formatJam(s.created_at),
       pelanggan: s.customers?.nama ?? "",
       metode: s.metode_bayar ?? "",
       total: Number(s.total),
@@ -66,8 +66,7 @@ export async function exportExcel(r: ReportData) {
   const wi = wb.addWorksheet("Item");
   wi.columns = [
     { header: "Tanggal", key: "tanggal", width: 14 },
-    { header: "No Transaksi", key: "nomor", width: 24 },
-    { header: "Produk", key: "produk", width: 30 },
+    { header: "Produk", key: "produk", width: 40 },
     { header: "Qty", key: "qty", width: 10 },
     { header: "Harga Satuan", key: "harga", width: 18 },
     { header: "Subtotal", key: "subtotal", width: 18 },
@@ -78,13 +77,12 @@ export async function exportExcel(r: ReportData) {
   wi.getColumn("subtotal").numFmt = RUPIAH_FMT;
   const items = [...r.items].sort((a, b) =>
     a.sales.tanggal === b.sales.tanggal
-      ? a.sales.nomor_transaksi.localeCompare(b.sales.nomor_transaksi)
+      ? a.nama_produk.localeCompare(b.nama_produk)
       : a.sales.tanggal.localeCompare(b.sales.tanggal),
   );
   for (const i of items) {
     wi.addRow({
       tanggal: new Date(i.sales.tanggal + "T00:00:00Z"),
-      nomor: i.sales.nomor_transaksi,
       produk: i.nama_produk,
       qty: Number(i.qty),
       harga: Number(i.harga_satuan),
@@ -201,9 +199,9 @@ export async function exportPdf(r: ReportData) {
     line(
       [
         { t: "Tanggal", x: left },
-        { t: "No. transaksi", x: left + 28 },
-        { t: "Pelanggan", x: left + 82 },
-        { t: "Bayar", x: left + 124 },
+        { t: "Jam", x: left + 28 },
+        { t: "Pelanggan", x: left + 46 },
+        { t: "Bayar", x: left + 118 },
         { t: "Total", x: right, right: true },
       ],
       true,
@@ -217,9 +215,9 @@ export async function exportPdf(r: ReportData) {
     }
     line([
       { t: s.tanggal, x: left },
-      { t: clip(s.nomor_transaksi, 28), x: left + 28 },
-      { t: clip(s.customers?.nama ?? "-", 22), x: left + 82 },
-      { t: clip(s.metode_bayar ?? "-", 12), x: left + 124 },
+      { t: formatJam(s.created_at), x: left + 28 },
+      { t: clip(s.customers?.nama ?? "-", 32), x: left + 46 },
+      { t: clip(s.metode_bayar ?? "-", 12), x: left + 118 },
       { t: money(Number(s.total)), x: right, right: true },
     ]);
   }

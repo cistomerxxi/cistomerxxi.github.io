@@ -34,9 +34,15 @@ export function formatTanggal(value: string) {
   });
 }
 
-/** Contoh: TRX-20261205-142530 */
-export function generateNomorTransaksi(d: Date = new Date()) {
-  const tanggal = toDateString(d).replaceAll("-", "");
-  const jam = d.toTimeString().slice(0, 8).replaceAll(":", "");
-  return `TRX-${tanggal}-${jam}`;
+/** Jam dari waktu pencatatan (timestamp), contoh: "14.30" */
+export function formatJam(value: string) {
+  return new Date(value).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Penjualan tanpa nomor: dikenali lewat nama pelanggan, tanggal, dan jam. */
+export function namaPelanggan(nama: string | null | undefined) {
+  return nama && nama.trim() ? nama : "Pelanggan umum";
 }

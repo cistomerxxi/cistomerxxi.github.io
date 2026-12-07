@@ -3,8 +3,8 @@ import { toDateString } from "@/lib/format";
 
 export type SaleRow = {
   id: string;
-  nomor_transaksi: string;
   tanggal: string;
+  created_at: string;
   total: number;
   metode_bayar: string | null;
   customers: { nama: string } | null;
@@ -16,7 +16,7 @@ export type ItemRow = {
   qty: number;
   harga_satuan: number;
   subtotal: number;
-  sales: { tanggal: string; nomor_transaksi: string };
+  sales: { tanggal: string };
 };
 
 export type DayPoint = {
@@ -64,10 +64,11 @@ export function fetchSales(dari: string, sampai: string) {
   return fetchAll<SaleRow>((from, to) =>
     supabase
       .from("sales")
-      .select("id, nomor_transaksi, tanggal, total, metode_bayar, customers(nama)")
+      .select("id, tanggal, created_at, total, metode_bayar, customers(nama)")
       .gte("tanggal", dari)
       .lte("tanggal", sampai)
       .order("tanggal", { ascending: true })
+      .order("created_at", { ascending: true })
       .order("id")
       .range(from, to),
   );
@@ -77,9 +78,7 @@ export function fetchItems(dari: string, sampai: string) {
   return fetchAll<ItemRow>((from, to) =>
     supabase
       .from("sale_items")
-      .select(
-        "id, nama_produk, qty, harga_satuan, subtotal, sales!inner(tanggal, nomor_transaksi)",
-      )
+      .select("id, nama_produk, qty, harga_satuan, subtotal, sales!inner(tanggal)")
       .gte("sales.tanggal", dari)
       .lte("sales.tanggal", sampai)
       .order("id")

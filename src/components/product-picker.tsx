@@ -1,19 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Pencil, Search } from "lucide-react";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { supabase } from "@/lib/supabase";
 import { formatRupiah } from "@/lib/format";
-import { SEARCH_LIMIT, useProductSearch } from "@/lib/product-search";
-import { friendlyError } from "@/lib/errors";
 
-export type PickerProduct = { id: string; nama: string; harga: number };
+export type PickerProduct = {
+  id: string;
+  nama: string;
+  brand: string | null;
+  harga: number;
+};
+
+// Daftar produk bisa ribuan, jadi dicari di database dan hanya sebagian yang ditampilkan
+const LIMIT = 50;
 
 /**
- * Pemilih produk. Produk tidak dimuat semuanya: daftar hanya muncul sebagai saran
- * setelah kamu mengetik, dengan kata awal didahulukan ("02 60" juga menemukan "02-60").
- * Produk yang diketuk langsung masuk ke penjualan, lembar tetap terbuka supaya
- * beberapa produk bisa ditambah berturut-turut.
+ * Pencarian produk lewat nama atau brand. Beberapa kata dicocokkan sekaligus
+ * ("bellezza handle" menemukan produk yang memuat kedua kata). Produk yang diketuk
+ * langsung masuk ke penjualan, lembar tetap terbuka untuk menambah produk lain.
  */
 export function ProductPicker({
   open,
@@ -30,21 +37,44 @@ export function ProductPicker({
   onManual: () => void;
 }) {
   const [q, setQ] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { hits, loading, error, refetch } = useProductSearch(q, true);
+  const [kata, setKata] = useState("");
 
   useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => inputRef.current?.focus(), 80);
+    const t = setTimeout(() => setKata(q.trim().toLowerCase()), 250);
     return () => clearTimeout(t);
-  }, [open]);
+  }, [q]);
+
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["products", "picker", kata],
+    enabled: open,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      let query = supabase
+        .from("products")
+        .select("id, nama, brand, harga", { count: "exact" })
+        .eq("aktif", true)
+        .order("nama")
+        .limit(LIMIT);
+      for (const term of kata.split(/\s+/).filter(Boolean)) {
+        query = query.ilike("cari", `%${term}%`);
+      }
+      const { data, error, count } = await query;
+      if (error) throw error;
+      return {
+        rows: (data ?? []) as PickerProduct[],
+        count: count ?? 0,
+      };
+    },
+  });
 
   const close = () => {
     setQ("");
+    setKata("");
     onClose();
   };
 
-  const kosong = q.trim() === "";
+  const rows = data?.rows ?? [];
+  const count = data?.count ?? 0;
 
   return (
     <Sheet open={open} onClose={close} title="Pilih produk">
@@ -52,91 +82,71 @@ export function ProductPicker({
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            ref={inputRef}
             type="search"
             aria-label="Cari produk"
-            placeholder="Ketik nama, brand, atau kode produk"
+            placeholder="Cari nama produk atau brand"
             autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
             className="pl-9"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
 
-        <div className="max-h-[50vh] overflow-y-auto" aria-live="polite">
-          {kosong && (
-            <p className="p-3 text-sm text-muted-foreground">
-              Ketik nama, brand, atau kode produk untuk melihat saran. Spasi,
-              strip, dan titik tidak masalah: mengetik "02 60" juga menemukan
-              "02-60".
+        {data && (
+          <p className="text-xs text-muted-foreground">
+            {kata
+              ? count > LIMIT
+                ? `${count} produk cocok. Menampilkan ${LIMIT} pertama, tambahkan kata lain untuk mempersempit.`
+                : `${count} produk cocok.`
+              : `Ketik nama atau brand untuk mencari di semua ${count} produk.`}
+          </p>
+        )}
+
+        <div className="max-h-[50vh] overflow-y-auto">
+          {isPending && (
+            <p className="p-3 text-sm text-muted-foreground">Memuat produk...</p>
+          )}
+          {isError && (
+            <p className="p-3 text-sm text-destructive">
+              Produk gagal dimuat. Tutup lalu buka lagi untuk mencoba ulang.
             </p>
           )}
-
-          {!kosong && loading && !hits && (
-            <p className="p-3 text-sm text-muted-foreground">Mencari...</p>
-          )}
-
-          {!kosong && error && (
-            <div className="flex flex-col items-start gap-2 p-3">
-              <p className="text-sm text-destructive">
-                {friendlyError(error.message)}
-              </p>
-              <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
-                Coba lagi
-              </Button>
-            </div>
-          )}
-
-          {!kosong && hits && hits.length === 0 && !loading && !error && (
+          {data && rows.length === 0 && (
             <p className="p-3 text-sm text-muted-foreground">
-              Produk tidak ditemukan. Coba ketik sebagian saja, atau pakai
-              "Produk lain" di bawah.
+              {kata ? "Produk tidak ditemukan." : "Belum ada produk aktif."}
             </p>
           )}
-
-          {!kosong && hits && hits.length > 0 && (
-            <ul className={loading ? "flex flex-col opacity-60" : "flex flex-col"}>
-              {hits.map((p) => {
-                const n = counts.get(p.id) ?? 0;
-                const tampilBrand =
-                  p.brand && !p.nama.toLowerCase().startsWith(p.brand.toLowerCase());
-                return (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      onClick={() => onPick(p)}
-                      className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left hover:bg-accent"
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-base leading-snug">
-                          {p.nama}
-                        </span>
-                        <span className="block text-sm text-muted-foreground">
-                          {formatRupiah(p.harga)}
-                          {tampilBrand ? ` · ${p.brand}` : ""}
-                          {p.sku ? ` · ${p.sku}` : ""}
-                        </span>
+          <ul className="flex flex-col">
+            {rows.map((p) => {
+              const n = counts.get(p.id) ?? 0;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => onPick(p)}
+                    className="flex min-h-14 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left hover:bg-accent"
+                  >
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 text-base">{p.nama}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                        {p.brand && (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
+                            {p.brand}
+                          </span>
+                        )}
+                        <span>{formatRupiah(p.harga)}</span>
                       </span>
-                      {n > 0 && (
-                        <span className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                          ×{n}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {!kosong && hits && hits.length >= SEARCH_LIMIT && (
-            <p className="p-3 text-xs text-muted-foreground">
-              Menampilkan {SEARCH_LIMIT} saran teratas. Ketik lebih lengkap untuk
-              mempersempit.
-            </p>
-          )}
+                    </span>
+                    {n > 0 && (
+                      <span className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
+                        ×{n}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         <div className="flex flex-col gap-2 border-t pt-3">
@@ -144,11 +154,11 @@ export function ProductPicker({
             type="button"
             variant="outline"
             onClick={() => {
-              setQ("");
+              close();
               onManual();
             }}
           >
-            <Pencil /> Produk lain (ketik manual)
+            <Pencil /> Item di luar daftar produk
           </Button>
           <Button type="button" onClick={close}>
             Selesai
