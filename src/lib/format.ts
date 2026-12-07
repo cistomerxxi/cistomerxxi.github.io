@@ -34,6 +34,20 @@ export function formatTanggal(value: string) {
   });
 }
 
+/** "Hari ini", "Kemarin", atau hari lengkap (contoh: "Senin, 7 Des 2026") */
+export function formatHari(value: string) {
+  if (value === toDateString()) return "Hari ini";
+  const kemarin = new Date();
+  kemarin.setDate(kemarin.getDate() - 1);
+  if (value === toDateString(kemarin)) return "Kemarin";
+  return new Date(value + "T00:00:00").toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 /** Jam dari waktu pencatatan (timestamp), contoh: "14.30" */
 export function formatJam(value: string) {
   return new Date(value).toLocaleTimeString("id-ID", {

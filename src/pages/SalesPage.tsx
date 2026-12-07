@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Plus, Receipt, Search, Trash2 } from "lucide-react";
+import { Plus, Receipt, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
 import {
+  formatHari,
   formatJam,
   formatRupiah,
   formatTanggal,
@@ -22,6 +24,10 @@ import {
   toDateString,
 } from "@/lib/format";
 import type { SaleRow } from "@/lib/reports";
+
+type SaleListRow = SaleRow & {
+  sale_items: { nama_produk: string; qty: number }[];
+};
 
 const PAGE_SIZE = 30;
 
@@ -48,11 +54,20 @@ function presetRange(key: string): { dari: string; sampai: string } {
   return { dari: "", sampai: "" };
 }
 
+/** Contoh: "HANDLE SET HPS.127 ×2, +1 lainnya" */
+function ringkasIsi(items: { nama_produk: string; qty: number }[]) {
+  if (items.length === 0) return "Tanpa rincian item";
+  const [pertama, ...sisa] = items;
+  const awal = `${pertama.nama_produk} ×${Number(pertama.qty)}`;
+  return sisa.length > 0 ? `${awal}, +${sisa.length} lainnya` : awal;
+}
+
 export default function SalesPage() {
   const { isAdmin } = useAuth();
   const { confirm } = useDialogs();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [panelTanggal, setPanelTanggal] = useState(false);
 
   // Filter disimpan di alamat halaman supaya tidak hilang saat kembali dari halaman lain
   const [params, setParams] = useSearchParams();
@@ -79,6 +94,7 @@ export default function SalesPage() {
       const r = presetRange(p.key);
       return r.dari === dari && r.sampai === sampai;
     })?.key ?? "";
+  const rentangKhusus = Boolean((dari || sampai) && !presetAktif);
 
   const sales = useInfiniteQuery({
     queryKey: ["sales", "list", dari, sampai],
@@ -87,9 +103,10 @@ export default function SalesPage() {
     queryFn: async ({ pageParam }) => {
       let query = supabase
         .from("sales")
-        .select("id, tanggal, created_at, total, metode_bayar, customers(nama)", {
-          count: "exact",
-        })
+        .select(
+          "id, tanggal, created_at, total, metode_bayar, customers(nama), sale_items(nama_produk, qty)",
+          { count: "exact" },
+        )
         .order("tanggal", { ascending: false })
         .order("created_at", { ascending: false })
         .range(pageParam, pageParam + PAGE_SIZE - 1);
@@ -98,7 +115,7 @@ export default function SalesPage() {
       const { data, error, count } = await query;
       if (error) throw error;
       return {
-        rows: (data ?? []) as unknown as SaleRow[],
+        rows: (data ?? []) as unknown as SaleListRow[],
         count: count ?? 0,
       };
     },
@@ -116,11 +133,24 @@ export default function SalesPage() {
     ? rows.filter(
         (s) =>
           namaPelanggan(s.customers?.nama).toLowerCase().includes(kata) ||
-          (s.metode_bayar ?? "").toLowerCase().includes(kata),
+          (s.metode_bayar ?? "").toLowerCase().includes(kata) ||
+          s.sale_items.some((i) => i.nama_produk.toLowerCase().includes(kata)),
       )
     : rows;
   const total = rows.reduce((sum, s) => sum + Number(s.total), 0);
   const adaFilter = Boolean(dari || sampai || kata);
+
+  // Kelompokkan per hari (data sudah berurutan dari yang terbaru)
+  const grup: { tanggal: string; rows: SaleListRow[]; total: number }[] = [];
+  for (const s of shown) {
+    const terakhir = grup[grup.length - 1];
+    if (terakhir && terakhir.tanggal === s.tanggal) {
+      terakhir.rows.push(s);
+      terakhir.total += Number(s.total);
+    } else {
+      grup.push({ tanggal: s.tanggal, rows: [s], total: Number(s.total) });
+    }
+  }
 
   const remove = useMutation<void, Error, string>({
     mutationFn: async (id) => {
@@ -135,7 +165,7 @@ export default function SalesPage() {
     onError: (e) => toast.error(friendlyError(e.message)),
   });
 
-  const onDelete = async (s: SaleRow) => {
+  const onDelete = async (s: SaleListRow) => {
     const ok = await confirm({
       title: "Hapus transaksi?",
       message: `Penjualan ${namaPelanggan(s.customers?.nama)} pada ${formatTanggal(s.tanggal)} (${formatRupiah(s.total)}) akan dihapus dan tidak bisa dikembalikan.`,
@@ -157,63 +187,79 @@ export default function SalesPage() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Cari transaksi"
-            placeholder="Cari nama pelanggan atau metode bayar"
-            autoComplete="off"
-            className="pl-9"
-            value={cari}
-            onChange={(e) => setFilter({ cari: e.target.value })}
-          />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Cari transaksi"
+              placeholder="Cari barang, pelanggan, atau metode bayar"
+              autoComplete="off"
+              className="pl-9"
+              value={cari}
+              onChange={(e) => setFilter({ cari: e.target.value })}
+            />
+          </div>
+          <Button
+            type="button"
+            variant={panelTanggal || rentangKhusus ? "default" : "outline"}
+            size="icon"
+            aria-label="Pilih rentang tanggal"
+            aria-expanded={panelTanggal}
+            onClick={() => setPanelTanggal((v) => !v)}
+          >
+            <SlidersHorizontal />
+          </Button>
         </div>
 
         <ToggleGroup
           type="single"
           aria-label="Rentang cepat"
+          className="flex gap-2 overflow-x-auto"
           value={presetAktif}
           onValueChange={(v) => {
             if (v) setFilter(presetRange(v));
           }}
         >
           {PRESETS.map((p) => (
-            <ToggleGroupItem key={p.key} value={p.key}>
+            <ToggleGroupItem key={p.key} value={p.key} className="shrink-0 px-4">
               {p.label}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="dari" className="text-sm font-medium">
-              Dari tanggal
-            </label>
-            <Input
-              id="dari"
-              type="date"
-              value={dari}
-              onChange={(e) => setFilter({ dari: e.target.value })}
-            />
+        {(panelTanggal || rentangTerbalik) && (
+          <div className="flex flex-col gap-3 rounded-lg border p-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="dari" className="text-sm font-medium">
+                  Dari tanggal
+                </label>
+                <Input
+                  id="dari"
+                  type="date"
+                  value={dari}
+                  onChange={(e) => setFilter({ dari: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="sampai" className="text-sm font-medium">
+                  Sampai tanggal
+                </label>
+                <Input
+                  id="sampai"
+                  type="date"
+                  value={sampai}
+                  onChange={(e) => setFilter({ sampai: e.target.value })}
+                />
+              </div>
+            </div>
+            {rentangTerbalik && (
+              <p className="text-sm text-destructive">
+                Tanggal awal harus sebelum atau sama dengan tanggal akhir.
+              </p>
+            )}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="sampai" className="text-sm font-medium">
-              Sampai tanggal
-            </label>
-            <Input
-              id="sampai"
-              type="date"
-              value={sampai}
-              onChange={(e) => setFilter({ sampai: e.target.value })}
-            />
-          </div>
-        </div>
-
-        {rentangTerbalik && (
-          <p className="text-sm text-destructive">
-            Tanggal awal harus sebelum atau sama dengan tanggal akhir.
-          </p>
         )}
 
         {adaFilter && (
@@ -282,30 +328,43 @@ export default function SalesPage() {
             </p>
           )}
 
-          {/* HP: kartu yang bisa diketuk, membuka halaman detail transaksi */}
-          <ul className="flex flex-col gap-2 md:hidden">
-            {shown.map((s) => (
-              <li key={s.id}>
-                <Link
-                  to={`/penjualan/${s.id}`}
-                  className="flex w-full flex-col gap-1 rounded-lg border p-3 hover:bg-accent/50"
-                >
-                  <span className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate font-medium">
-                      {namaPelanggan(s.customers?.nama)}
-                    </span>
-                    <span className="shrink-0 font-semibold">
-                      {formatRupiah(s.total)}
-                    </span>
+          {/* HP: kartu per hari, membuka halaman detail transaksi */}
+          <div className="flex flex-col gap-4 md:hidden">
+            {grup.map((g) => (
+              <section key={g.tanggal} className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between px-1 text-sm">
+                  <h2 className="font-medium">{formatHari(g.tanggal)}</h2>
+                  <span className="text-muted-foreground">
+                    {formatRupiah(g.total)}
                   </span>
-                  <span className="text-sm text-muted-foreground">
-                    {formatTanggal(s.tanggal)} · {formatJam(s.created_at)}
-                    {s.metode_bayar ? ` · ${s.metode_bayar}` : ""}
-                  </span>
-                </Link>
-              </li>
+                </div>
+                <ul className="flex flex-col gap-2">
+                  {g.rows.map((s) => (
+                    <li key={s.id}>
+                      <Link
+                        to={`/penjualan/${s.id}`}
+                        className="flex w-full flex-col gap-1 rounded-lg border p-3 hover:bg-accent/50"
+                      >
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="line-clamp-2 min-w-0 text-sm font-medium">
+                            {ringkasIsi(s.sale_items)}
+                          </span>
+                          <span className="shrink-0 font-semibold">
+                            {formatRupiah(s.total)}
+                          </span>
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {formatJam(s.created_at)}
+                          {s.customers?.nama ? ` · ${s.customers.nama}` : ""}
+                          {s.metode_bayar ? ` · ${s.metode_bayar}` : ""}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
 
           {/* Komputer: tabel, baris bisa diklik */}
           {shown.length > 0 && (
@@ -315,6 +374,7 @@ export default function SalesPage() {
                   <tr>
                     <th className="px-3 py-2">Tanggal</th>
                     <th className="px-3 py-2">Jam</th>
+                    <th className="px-3 py-2">Isi</th>
                     <th className="px-3 py-2">Pelanggan</th>
                     <th className="px-3 py-2">Bayar</th>
                     <th className="px-3 py-2 text-right">Total</th>
@@ -338,6 +398,9 @@ export default function SalesPage() {
                         </Link>
                       </td>
                       <td className="px-3 py-2">{formatJam(s.created_at)}</td>
+                      <td className="max-w-xs truncate px-3 py-2">
+                        {ringkasIsi(s.sale_items)}
+                      </td>
                       <td className="px-3 py-2">{s.customers?.nama ?? "-"}</td>
                       <td className="px-3 py-2">{s.metode_bayar ?? "-"}</td>
                       <td className="px-3 py-2 text-right">
