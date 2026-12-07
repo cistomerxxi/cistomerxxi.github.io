@@ -22,7 +22,7 @@ function ToggleGroupItem({
   return (
     <ToggleGroupPrimitive.Item
       className={cn(
-        "inline-flex h-11 items-center justify-center rounded-md border bg-background px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground sm:h-9",
+        "inline-flex h-11 items-center justify-center rounded-xl border border-transparent bg-background px-3 text-sm font-medium neu-raised-sm transition-all hover:text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 data-[state=on]:neu-inset data-[state=on]:text-primary data-[state=on]:font-semibold sm:h-10",
         className,
       )}
       {...props}

@@ -4,38 +4,43 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 1rem;
+  --background: oklch(0.935 0.012 265);
+  --foreground: oklch(0.25 0.03 265);
+  --primary: oklch(0.52 0.19 272);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.935 0.012 265);
+  --secondary-foreground: oklch(0.25 0.03 265);
+  --muted: oklch(0.905 0.014 265);
+  --muted-foreground: oklch(0.46 0.03 265);
+  --accent: oklch(0.91 0.02 265);
+  --accent-foreground: oklch(0.25 0.03 265);
+  --destructive: oklch(0.55 0.23 27);
+  --border: oklch(0.7 0.02 265 / 0.3);
+  --input: oklch(0.7 0.02 265 / 0.3);
+  --ring: oklch(0.6 0.17 272);
+  /* Bayangan neumorphism: sisi terang (kiri atas) dan sisi gelap (kanan bawah) */
+  --neu-light: oklch(1 0 0 / 0.9);
+  --neu-dark: oklch(0.68 0.03 265 / 0.45);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: oklch(0.235 0.018 265);
+  --foreground: oklch(0.96 0.005 265);
+  --primary: oklch(0.68 0.17 272);
+  --primary-foreground: oklch(0.15 0.02 265);
+  --secondary: oklch(0.235 0.018 265);
+  --secondary-foreground: oklch(0.96 0.005 265);
+  --muted: oklch(0.205 0.018 265);
+  --muted-foreground: oklch(0.72 0.02 265);
+  --accent: oklch(0.275 0.02 265);
+  --accent-foreground: oklch(0.96 0.005 265);
+  --destructive: oklch(0.7 0.19 22);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 10%);
+  --ring: oklch(0.68 0.17 272);
+  --neu-light: oklch(0.34 0.02 265 / 0.7);
+  --neu-dark: oklch(0.12 0.015 265 / 0.75);
 }
 
 @theme inline {
@@ -64,5 +69,58 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* ---------- Neumorphism ---------- */
+@utility neu-raised {
+  box-shadow: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
+}
+@utility neu-raised-sm {
+  box-shadow: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+}
+@utility neu-inset {
+  box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+}
+@utility neu-nav-up {
+  box-shadow: 0 -6px 16px var(--neu-dark), 0 -1px 0 var(--neu-light);
+}
+@utility neu-nav-down {
+  box-shadow: 0 6px 16px var(--neu-dark), 0 1px 0 var(--neu-light);
+}
+
+@layer components {
+  /* Semua kartu halaman (kotak "rounded-lg border") otomatis timbul, tanpa garis tepi. */
+  .rounded-lg.border:not(.border-dashed):not([class*="border-destructive"]) {
+    border-color: transparent;
+    box-shadow: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
+  }
+  /* Kartu yang bisa diketuk terasa tertekan */
+  a.rounded-lg.border:active,
+  button.rounded-lg.border:active {
+    box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+  }
+  /* Kotak ringkasan "bg-muted" jadi cekung */
+  div.rounded-lg.bg-muted {
+    box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+  }
+  /* Isian pilihan (select) ikut cekung */
+  select {
+    border-color: transparent !important;
+    background-color: var(--background) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light) !important;
+  }
+}
+
+@layer base {
+  body {
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
   }
 }

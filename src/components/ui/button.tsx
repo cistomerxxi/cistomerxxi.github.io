@@ -5,16 +5,19 @@ import { cn } from "@/lib/utils";
 
 // Di HP tombol lebih besar (min. 44 piksel) agar mudah diketuk jempol.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive: "bg-destructive text-white hover:bg-destructive/90",
+        default:
+          "bg-primary text-primary-foreground neu-raised-sm hover:brightness-110 active:neu-inset active:brightness-95",
+        destructive:
+          "bg-destructive text-white neu-raised-sm hover:brightness-110 active:neu-inset active:brightness-95",
         outline:
-          "border bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+          "bg-background text-foreground neu-raised-sm hover:text-primary active:neu-inset",
+        secondary:
+          "bg-secondary text-secondary-foreground neu-raised-sm hover:text-primary active:neu-inset",
+        ghost: "hover:bg-accent hover:text-accent-foreground active:neu-inset",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
