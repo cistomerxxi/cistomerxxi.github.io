@@ -52,7 +52,7 @@ function BottomTab({ item }: { item: NavItem }) {
       className={({ isActive }) =>
         cn(
           "flex h-16 flex-col items-center justify-center gap-1 text-xs",
-          isActive ? "font-medium text-foreground" : "text-muted-foreground",
+          isActive ? "font-semibold text-primary" : "text-muted-foreground",
         )
       }
     >
@@ -73,7 +73,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen pb-24 md:pb-0">
-      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-30 bg-background/90 backdrop-blur neu-nav-down">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-6">
             <Link to="/" className="font-bold">
@@ -87,8 +87,8 @@ export default function AppLayout() {
                   end={l.end}
                   className={({ isActive }) =>
                     cn(
-                      "rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-accent",
-                      isActive && "bg-accent font-medium",
+                      "rounded-xl px-3 py-1.5 text-sm transition-all hover:text-primary",
+                      isActive && "neu-inset font-semibold text-primary",
                     )
                   }
                 >
@@ -126,7 +126,7 @@ export default function AppLayout() {
       {/* Bilah menu bawah, hanya di HP */}
       <nav
         aria-label="Menu utama"
-        className="fixed inset-x-0 bottom-0 z-30 border-t bg-background md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 bg-background neu-nav-up md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-center">
@@ -137,7 +137,7 @@ export default function AppLayout() {
             <Link
               to="/penjualan/baru"
               aria-label="Catat penjualan baru"
-              className="flex h-12 w-full max-w-20 flex-col items-center justify-center gap-0.5 rounded-2xl bg-primary text-primary-foreground shadow-sm transition-transform active:scale-95"
+              className="flex h-12 w-full max-w-20 flex-col items-center justify-center gap-0.5 rounded-2xl bg-primary text-primary-foreground neu-raised-sm transition-all active:neu-inset active:scale-95"
             >
               <Plus className="size-5" strokeWidth={2.5} />
               <span className="text-[11px] font-semibold leading-none">Catat</span>
@@ -149,7 +149,7 @@ export default function AppLayout() {
             onClick={() => setMoreOpen(true)}
             className={cn(
               "flex h-16 flex-col items-center justify-center gap-1 text-xs",
-              moreActive ? "font-medium text-foreground" : "text-muted-foreground",
+              moreActive ? "font-semibold text-primary" : "text-muted-foreground",
             )}
           >
             <Menu className="size-5" />
@@ -167,7 +167,7 @@ export default function AppLayout() {
                 <Link
                   to={item.to}
                   onClick={() => setMoreOpen(false)}
-                  className="flex h-12 items-center gap-3 rounded-md px-2 text-base hover:bg-accent"
+                  className="flex h-12 items-center gap-3 rounded-xl px-2 text-base hover:bg-accent"
                 >
                   <Icon className="size-5 text-muted-foreground" />
                   {item.label}
@@ -175,7 +175,7 @@ export default function AppLayout() {
               </li>
             );
           })}
-          <li className="mt-2 border-t pt-2">
+          <li className="mt-2 border-t border-border pt-2">
             <button
               type="button"
               onClick={() => {
