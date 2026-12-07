@@ -19,6 +19,8 @@ import {
 type ImportResult = { baru: number; diperbarui: number; fileName: string };
 
 const PREVIEW_LIMIT = 100;
+// File besar dikirim bertahap supaya tidak melewati batas waktu atau ukuran permintaan
+const CHUNK_SIZE = 1000;
 
 const statusClass = {
   valid: "text-green-600",
@@ -50,16 +52,23 @@ export default function ImportPage() {
     { rows: ProductImportRow[]; fileName: string }
   >({
     mutationFn: async ({ rows, fileName }) => {
-      const { data, error } = await supabase.rpc("import_products", {
-        p_rows: rows.map((r) => ({
+      let baru = 0;
+      let diperbarui = 0;
+      for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+        const bagian = rows.slice(i, i + CHUNK_SIZE).map((r) => ({
           nama: r.nama,
           brand: r.brand,
           harga: r.harga,
-        })),
-      });
-      if (error) throw error;
-      const res = data as { baru: number; diperbarui: number };
-      return { baru: res.baru, diperbarui: res.diperbarui, fileName };
+        }));
+        const { data, error } = await supabase.rpc("import_products", {
+          p_rows: bagian,
+        });
+        if (error) throw error;
+        const res = data as { baru: number; diperbarui: number };
+        baru += res.baru;
+        diperbarui += res.diperbarui;
+      }
+      return { baru, diperbarui, fileName };
     },
     onSuccess: (res) => {
       setResult(res);
@@ -70,7 +79,10 @@ export default function ImportPage() {
         `${res.baru} produk baru, ${res.diperbarui} produk diperbarui`,
       );
     },
-    onError: (e) => toast.error(`Impor gagal: ${friendlyError(e.message)}`),
+    onError: (e) =>
+      toast.error(
+        `Impor gagal: ${friendlyError(e.message)}. Impor ulang aman: produk yang sudah masuk tidak digandakan.`,
+      ),
   });
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {

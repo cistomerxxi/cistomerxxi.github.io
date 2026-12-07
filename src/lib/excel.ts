@@ -1,7 +1,7 @@
 import type { CellValue, Workbook } from "exceljs";
 import { z } from "zod";
 
-export const MAX_ROWS = 5000;
+export const MAX_ROWS = 20000;
 // Judul kolom dicari di beberapa baris pertama, jadi file yang punya baris judul di atas tabel tetap terbaca
 const HEADER_SCAN_ROWS = 10;
 
@@ -233,7 +233,7 @@ export async function downloadTemplate() {
     "3. Sales Price berupa angka tanpa simbol, misalnya 15000. Format 15.000 atau Rp 15.000 juga dibaca.",
     "4. Produk dengan Name dan Brand yang sama dengan yang sudah ada tidak digandakan: harganya diperbarui.",
     "5. Bila Name dan Brand yang sama muncul dua kali di file, baris paling bawah yang dipakai.",
-    "6. Maksimal 5000 baris per file.",
+    "6. Maksimal 20.000 baris per file.",
   ].forEach((t, i) => {
     const row = help.addRow([t]);
     if (i === 0) row.font = { bold: true };
