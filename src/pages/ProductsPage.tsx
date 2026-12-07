@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
@@ -14,6 +14,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
 import { formatRupiah } from "@/lib/format";
+import { SEARCH_LIMIT, useProductSearch } from "@/lib/product-search";
 
 type Product = {
   id: string;
@@ -35,12 +36,15 @@ type FormValues = z.infer<typeof schema>;
 
 const emptyForm: FormValues = { nama: "", brand: "", harga: 0, aktif: true };
 
+const TERBARU_LIMIT = 20;
+
 export default function ProductsPage() {
   const { isAdmin } = useAuth();
   const { confirm } = useDialogs();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [cari, setCari] = useState("");
 
   const {
     register,
@@ -53,17 +57,42 @@ export default function ProductsPage() {
     defaultValues: emptyForm,
   });
 
-  const { data: products, isPending, error, refetch } = useQuery({
-    queryKey: ["products"],
+  // Produk tidak dimuat semuanya (ribuan). Tanpa ketikan: 20 produk terbaru.
+  // Dengan ketikan: hasil pencarian di database, termasuk produk nonaktif.
+  const kosong = cari.trim() === "";
+  const search = useProductSearch(cari, false);
+
+  const recent = useQuery({
+    queryKey: ["products", "terbaru"],
+    enabled: kosong,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
         .select("id, nama, brand, harga, aktif")
-        .order("nama");
+        .order("created_at", { ascending: false })
+        .limit(TERBARU_LIMIT);
       if (error) throw error;
       return data as Product[];
     },
   });
+
+  const jumlah = useQuery({
+    queryKey: ["products", "jumlah"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("products")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const products: Product[] | undefined = kosong ? recent.data : search.hits;
+  const isPending = kosong
+    ? recent.isPending
+    : search.hits === undefined && !search.error;
+  const error = kosong ? recent.error : search.error;
+  const refetch = kosong ? recent.refetch : search.refetch;
 
   const closeForm = () => {
     setShowForm(false);
@@ -135,6 +164,8 @@ export default function ProductsPage() {
     });
     if (ok) remove.mutate(p.id);
   };
+
+  const totalProduk = jumlah.data;
 
   return (
     <div className="flex flex-col gap-4">
@@ -216,10 +247,40 @@ export default function ProductsPage() {
         </form>
       )}
 
+      {totalProduk !== 0 && (
+        <div className="flex flex-col gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Cari produk"
+              placeholder="Cari nama, brand, atau kode produk"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="pl-9"
+              value={cari}
+              onChange={(e) => setCari(e.target.value)}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {kosong
+              ? totalProduk !== undefined
+                ? `Total ${totalProduk.toLocaleString("id-ID")} produk. Menampilkan ${TERBARU_LIMIT} yang terbaru; ketik untuk mencari yang lain. Spasi dan strip tidak masalah ("02 60" menemukan "02-60").`
+                : "Ketik untuk mencari produk."
+              : products
+                ? products.length >= SEARCH_LIMIT
+                  ? `Menampilkan ${SEARCH_LIMIT} hasil teratas. Ketik lebih lengkap untuk mempersempit.`
+                  : `${products.length} hasil`
+                : ""}
+          </p>
+        </div>
+      )}
+
       {isPending && <ListSkeleton />}
       {error && <ErrorState message={error.message} onRetry={() => refetch()} />}
 
-      {products && products.length === 0 && (
+      {kosong && totalProduk === 0 && (
         <EmptyState
           icon={Package}
           title="Belum ada produk"
@@ -238,8 +299,20 @@ export default function ProductsPage() {
         />
       )}
 
+      {!kosong && products && products.length === 0 && !search.loading && (
+        <p className="text-sm text-muted-foreground">
+          Produk tidak ditemukan. Coba ketik sebagian saja.
+        </p>
+      )}
+
       {products && products.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border">
+        <div
+          className={
+            !kosong && search.loading
+              ? "overflow-x-auto rounded-lg border opacity-60"
+              : "overflow-x-auto rounded-lg border"
+          }
+        >
           <table className="w-full text-sm">
             <thead className="bg-muted text-left">
               <tr>
