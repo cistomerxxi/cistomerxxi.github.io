@@ -77,7 +77,7 @@
   box-shadow: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
 }
 @utility neu-raised-sm {
-  box-shadow: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+  box-shadow: 3px 3px 6px var(--neu-dark), -3px -3px 6px var(--neu-light);
 }
 @utility neu-inset {
   box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
@@ -90,6 +90,13 @@
 }
 
 @layer components {
+  /* Tombol berdampingan butuh jarak agar bayangannya tidak saling menimpa */
+  .flex.gap-1:has(> button, > a) {
+    gap: 0.75rem !important;
+  }
+  .flex.gap-2:has(> button, > a) {
+    gap: 0.875rem !important;
+  }
   /* Semua kartu halaman (kotak "rounded-lg border") otomatis timbul, tanpa garis tepi. */
   .rounded-lg.border:not(.border-dashed):not([class*="border-destructive"]) {
     border-color: transparent;
