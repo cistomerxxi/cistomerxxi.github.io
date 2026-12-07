@@ -29,7 +29,7 @@ export function ProductPicker({
   onManual,
 }: {
   autoFocus: boolean;
-  /** Jumlah per id produk yang sudah ada di keranjang */
+  /** Jumlah per id produk yang sudah dipilih */
   counts: Map<string, number>;
   onPick: (p: PickerProduct) => void;
   onManual: () => void;
@@ -115,7 +115,7 @@ export function ProductPicker({
       )}
 
       {rows.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="flex max-h-80 flex-col divide-y overflow-y-auto rounded-lg border">
           {rows.map((p) => {
             const n = counts.get(p.id) ?? 0;
             return (

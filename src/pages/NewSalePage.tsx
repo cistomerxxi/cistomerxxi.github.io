@@ -5,11 +5,9 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  ArrowLeft,
   Check,
   ChevronDown,
   Share2,
-  ShoppingCart,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,7 +28,7 @@ const METODE_BAYAR = ["Tunai", "Transfer", "QRIS", "Lainnya"] as const;
 const itemSchema = z.object({
   product_id: z.string(),
   nama_produk: z.string().trim().min(1, "Nama item wajib diisi"),
-  // Hanya untuk ditampilkan di keranjang, tidak ikut disimpan
+  // Hanya untuk ditampilkan di daftar barang, tidak ikut disimpan
   brand: z.string(),
   qty: z
     .number({ invalid_type_error: "Jumlah harus berupa angka" })
@@ -67,7 +65,7 @@ const emptyManualItem = {
   harga_satuan: 0,
 };
 
-const rupiahTeks = (n: number) => formatRupiah(n).replace(/\u00a0/g, " ");
+const rupiahTeks = (n: number) => formatRupiah(n).replace(/ /g, " ");
 
 /** Pecahan uang yang lazim dibayarkan, di atas total (maksimal tiga) */
 function pecahanUang(total: number) {
@@ -97,7 +95,6 @@ function buatStruk(v: FormValues, total: number) {
 export default function NewSalePage() {
   const qc = useQueryClient();
   const { confirm } = useDialogs();
-  const [step, setStep] = useState<"pilih" | "bayar">("pilih");
   const [selesai, setSelesai] = useState<Selesai | null>(null);
   const [editHarga, setEditHarga] = useState<Record<string, boolean>>({});
   const [lainnya, setLainnya] = useState(false);
@@ -190,7 +187,7 @@ export default function NewSalePage() {
     onError: (e) => toast.error(friendlyError(e.message)),
   });
 
-  // Peringatan bawaan browser kalau tab ditutup saat keranjang belum disimpan
+  // Peringatan bawaan browser kalau tab ditutup saat penjualan belum disimpan
   useEffect(() => {
     if (!isDirty || selesai) return;
     const handler = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -198,15 +195,10 @@ export default function NewSalePage() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty, selesai]);
 
-  // Pindah langkah: mulai dari atas halaman
+  // Setelah tersimpan: mulai dari atas halaman
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [step, selesai]);
-
-  // Keranjang kosong: kembali ke pemilihan barang
-  useEffect(() => {
-    if (step === "bayar" && fields.length === 0) setStep("pilih");
-  }, [step, fields.length]);
+  }, [selesai]);
 
   const addProduct = (p: PickerProduct) => {
     const idx = items.findIndex((i) => i?.product_id === p.id);
@@ -228,13 +220,12 @@ export default function NewSalePage() {
 
   const addManual = () => {
     append({ ...emptyManualItem });
-    setStep("bayar");
   };
 
   const kosongkan = async () => {
     const ok = await confirm({
-      title: "Kosongkan keranjang?",
-      message: "Semua item di keranjang akan dihapus.",
+      title: "Kosongkan daftar barang?",
+      message: "Semua barang yang dipilih akan dihapus.",
       confirmLabel: "Kosongkan",
       destructive: true,
     });
@@ -242,7 +233,6 @@ export default function NewSalePage() {
     remove();
     setDiterima(0);
     setEditHarga({});
-    setStep("pilih");
   };
 
   const catatLagi = () => {
@@ -257,7 +247,6 @@ export default function NewSalePage() {
     setEditHarga({});
     setLainnya(false);
     setSelesai(null);
-    setStep("pilih");
     save.reset();
   };
 
@@ -316,59 +305,29 @@ export default function NewSalePage() {
     );
   }
 
-  // Langkah 1: cari dan pilih barang
-  if (step === "pilih") {
-    return (
-      <div className="flex flex-col gap-4 pb-20 md:pb-0">
-        <h1 className="text-2xl font-bold">Pilih barang</h1>
-        <ProductPicker
-          autoFocus={jumlahItem === 0}
-          counts={counts}
-          onPick={addProduct}
-          onManual={addManual}
-        />
-
-        {jumlahItem > 0 && (
-          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 border-t bg-background px-4 py-3 md:static md:rounded-lg md:border">
-            <ShoppingCart className="size-5 shrink-0" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">{jumlahItem} item</p>
-              <p className="truncate text-base font-bold">{formatRupiah(total)}</p>
-            </div>
-            <Button size="lg" onClick={() => setStep("bayar")}>
-              Lihat keranjang
-            </Button>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // Langkah 2: keranjang dan pembayaran
+  // Satu halaman: cari barang di atas, barang yang dipilih tampil sebagai daftar di bawahnya
   return (
-    <div className="flex flex-col gap-4 pb-20 md:pb-0">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Kembali memilih barang"
-            onClick={() => setStep("pilih")}
-          >
-            <ArrowLeft />
-          </Button>
-          <h1 className="text-xl font-bold">Keranjang dan bayar</h1>
-        </div>
-        <Button type="button" variant="ghost" size="sm" onClick={kosongkan}>
-          Kosongkan
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5 pb-28 md:pb-0">
+      <h1 className="text-2xl font-bold">Catat penjualan</h1>
+      <ProductPicker
+        autoFocus={jumlahItem === 0}
+        counts={counts}
+        onPick={addProduct}
+        onManual={addManual}
+      />
 
+      {jumlahItem > 0 && (
       <form
         onSubmit={handleSubmit((v) => save.mutate({ v, total, diterima }))}
         className="flex flex-col gap-5"
       >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">Barang dipilih ({jumlahItem})</h2>
+          <Button type="button" variant="ghost" size="sm" onClick={kosongkan}>
+            Kosongkan
+          </Button>
+        </div>
+
         <ul className="flex flex-col divide-y rounded-lg border px-3">
           {fields.map((field, index) => {
             const item = items[index];
@@ -646,6 +605,7 @@ export default function NewSalePage() {
           </Button>
         </div>
       </form>
+      )}
     </div>
   );
 }
