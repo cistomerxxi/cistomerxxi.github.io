@@ -103,19 +103,6 @@ export default function NewSalePage() {
     }
   }
 
-  const productsQuery = useQuery({
-    queryKey: ["products", "aktif"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select("id, nama, harga")
-        .eq("aktif", true)
-        .order("nama");
-      if (error) throw error;
-      return data as PickerProduct[];
-    },
-  });
-
   // Saran nama pelanggan saat mengetik (daftar bawaan browser)
   const { data: customers } = useQuery({
     queryKey: ["customers", "nama"],
@@ -512,9 +499,6 @@ export default function NewSalePage() {
       <ProductPicker
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        products={productsQuery.data}
-        isPending={productsQuery.isPending}
-        isError={productsQuery.isError}
         counts={counts}
         onPick={addProduct}
         onManual={addManual}
