@@ -38,7 +38,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!data.session) setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
+      // Supabase mengirim ulang kejadian masuk setiap tab kembali aktif. Kalau pengguna dan
+      // token-nya sama, jangan ganti state supaya layar tidak ikut dirender ulang.
+      setSession((prev) =>
+        prev && s && prev.user.id === s.user.id && prev.access_token === s.access_token
+          ? prev
+          : s,
+      );
       if (!s) {
         setProfile(null);
         setLoading(false);

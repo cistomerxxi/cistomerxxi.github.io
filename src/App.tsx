@@ -36,7 +36,29 @@ const ProductsPage = lazyHalaman(() => import("@/pages/ProductsPage"));
 const CustomersPage = lazyHalaman(() => import("@/pages/CustomersPage"));
 const UsersPage = lazyHalaman(() => import("@/pages/UsersPage"));
 
-const queryClient = new QueryClient();
+// Data dianggap segar 30 detik, jadi pindah tab atau halaman tidak memicu pemuatan ulang terus-menerus.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
+});
+
+// Setelah layar pertama tampil, muat file halaman lain di latar belakang supaya pindah menu
+// langsung tampil (tidak ada layar kosong sambil menunggu file halaman).
+const muatDiLatar = () =>
+  void Promise.allSettled([
+    import("@/pages/SalesPage"),
+    import("@/pages/NewSalePage"),
+    import("@/pages/SaleDetailPage"),
+    import("@/pages/ReportsPage"),
+    import("@/pages/ProductsPage"),
+    import("@/pages/CustomersPage"),
+    import("@/pages/ImportPage"),
+    import("@/pages/UsersPage"),
+  ]);
+if (typeof window !== "undefined") {
+  const jalankan = () => setTimeout(muatDiLatar, 1500);
+  if (document.readyState === "complete") jalankan();
+  else window.addEventListener("load", jalankan, { once: true });
+}
 
 export default function App() {
   return (
