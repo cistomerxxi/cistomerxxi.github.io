@@ -162,11 +162,14 @@ export function ProductPicker({
         </ul>
       )}
 
-      <div>
-        <Button type="button" variant="ghost" size="sm" onClick={onManual}>
-          Item di luar daftar produk
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full border-dashed border-muted-foreground/40"
+        onClick={onManual}
+      >
+        <Plus /> Tambah item di luar daftar produk
+      </Button>
     </div>
   );
 }

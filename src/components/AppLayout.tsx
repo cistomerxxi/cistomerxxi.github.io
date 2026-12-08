@@ -31,10 +31,13 @@ type NavItem = {
 
 // Menu utama (tampil di bilah bawah HP)
 const mainItems: NavItem[] = [
-  { to: "/", label: "Beranda", icon: Home, end: true },
+  { to: "/ringkasan", label: "Ringkasan", icon: Home },
   { to: "/penjualan", label: "Penjualan", icon: Receipt },
   { to: "/laporan", label: "Laporan", icon: TrendingUp },
 ];
+
+// Halaman utama: langsung mencatat penjualan (di HP lewat tombol tengah "Catat")
+const catatItem: NavItem = { to: "/", label: "Catat", icon: Plus, end: true };
 
 // Menu lain (masuk ke lembar "Lainnya" di HP)
 const moreItems: NavItem[] = [
@@ -69,7 +72,7 @@ export default function AppLayout() {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const visibleMore = moreItems.filter((i) => !i.adminOnly || isAdmin);
-  const desktopItems = [...mainItems, ...visibleMore];
+  const desktopItems = [catatItem, ...mainItems, ...visibleMore];
   const moreActive = visibleMore.some((i) => pathname.startsWith(i.to));
 
   return (
@@ -137,7 +140,7 @@ export default function AppLayout() {
           {/* Tombol utama: kapsul penuh warna yang sejajar dengan menu lain, tidak menonjol keluar bilah */}
           <div className="flex h-16 items-center justify-center px-1">
             <Link
-              to="/penjualan/baru"
+              to="/"
               aria-label="Catat penjualan baru"
               className="flex h-12 w-full max-w-20 flex-col items-center justify-center gap-0.5 rounded-2xl bg-primary text-primary-foreground neu-raised-sm transition-all active:neu-inset active:scale-95"
             >

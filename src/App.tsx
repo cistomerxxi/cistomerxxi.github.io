@@ -45,8 +45,8 @@ const queryClient = new QueryClient({
 // langsung tampil (tidak ada layar kosong sambil menunggu file halaman).
 const muatDiLatar = () =>
   void Promise.allSettled([
+    import("@/pages/HomePage"),
     import("@/pages/SalesPage"),
-    import("@/pages/NewSalePage"),
     import("@/pages/SaleDetailPage"),
     import("@/pages/ReportsPage"),
     import("@/pages/ProductsPage"),
@@ -71,7 +71,8 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppLayout />}>
-                    <Route path="/" element={<HomePage />} />
+                    <Route path="/" element={<NewSalePage />} />
+                    <Route path="/ringkasan" element={<HomePage />} />
                     <Route path="/penjualan" element={<SalesPage />} />
                     <Route path="/penjualan/baru" element={<NewSalePage />} />
                     <Route path="/penjualan/:id" element={<SaleDetailPage />} />
