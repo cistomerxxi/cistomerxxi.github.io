@@ -193,7 +193,7 @@ export default function SalesPage() {
             <Input
               type="search"
               aria-label="Cari transaksi"
-              placeholder="Cari barang, pelanggan, atau metode bayar"
+              placeholder="Cari barang atau pelanggan"
               autoComplete="off"
               className="pl-9"
               value={cari}
@@ -215,14 +215,14 @@ export default function SalesPage() {
         <ToggleGroup
           type="single"
           aria-label="Rentang cepat"
-          className="flex gap-2 overflow-x-auto"
+          className="grid grid-cols-4 gap-2.5 p-1"
           value={presetAktif}
           onValueChange={(v) => {
             if (v) setFilter(presetRange(v));
           }}
         >
           {PRESETS.map((p) => (
-            <ToggleGroupItem key={p.key} value={p.key} className="shrink-0 px-4">
+            <ToggleGroupItem key={p.key} value={p.key} className="min-w-0 px-1 text-[13px] sm:text-sm">
               {p.label}
             </ToggleGroupItem>
           ))}
