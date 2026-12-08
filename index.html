@@ -12,6 +12,22 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="elte dua" />
     <title>elte dua</title>
+    <script>
+      // Terapkan tema pilihan sebelum layar tergambar, supaya tidak berkedip saat dibuka.
+      (function () {
+        try {
+          var t = localStorage.getItem("elte2:tema") === "clay" ? "clay" : "neumorphism";
+          var m = localStorage.getItem("elte2:mode") || "terang";
+          var d =
+            m === "gelap" ||
+            (m === "otomatis" && matchMedia("(prefers-color-scheme: dark)").matches);
+          var r = document.documentElement;
+          r.dataset.tema = t;
+          if (d) r.classList.add("dark");
+          r.style.colorScheme = d ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

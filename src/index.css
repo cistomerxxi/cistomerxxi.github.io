@@ -3,8 +3,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Tema dipilih lewat atribut data-tema di <html> (neumorphism atau clay) dan kelas .dark untuk mode gelap.
+ * Semua bentuk bayangan lewat variabel --sh-*, jadi komponen cukup memakai utilitas neu-* dan
+ * otomatis berganti gaya mengikuti tema.
+ */
+
+/* ---------- Tema 1: Neumorphism (bawaan) ---------- */
 :root {
   --radius: 1rem;
+  --page: var(--background);
   --background: oklch(0.935 0.012 265);
   --foreground: oklch(0.25 0.03 265);
   --primary: oklch(0.52 0.19 272);
@@ -19,9 +27,22 @@
   --border: oklch(0.7 0.02 265 / 0.3);
   --input: oklch(0.7 0.02 265 / 0.3);
   --ring: oklch(0.6 0.17 272);
-  /* Bayangan neumorphism: sisi terang (kiri atas) dan sisi gelap (kanan bawah) */
+  /* Sisi terang (kiri atas) dan sisi gelap (kanan bawah) */
   --neu-light: oklch(1 0 0 / 0.9);
   --neu-dark: oklch(0.68 0.03 265 / 0.45);
+  /* Kartu neumorphism tidak berisi warna sendiri dan tidak bertepi */
+  --card-bg: transparent;
+  --card-edge: transparent;
+
+  --sh-raised: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
+  --sh-raised-sm: 3px 3px 6px var(--neu-dark), -3px -3px 6px var(--neu-light);
+  --sh-inset: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+  --sh-nav-up: 0 -6px 16px var(--neu-dark), 0 -1px 0 var(--neu-light);
+  --sh-nav-down: 0 6px 16px var(--neu-dark), 0 1px 0 var(--neu-light);
+  --sh-overlay: 10px 10px 24px var(--neu-dark), -6px -6px 18px var(--neu-light);
+  --sh-sheet: 0 -8px 24px var(--neu-dark);
+  --sh-toast: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light);
+  --sh-close: 2px 2px 5px var(--neu-dark), -2px -2px 5px var(--neu-light);
 }
 
 .dark {
@@ -43,10 +64,125 @@
   --neu-dark: oklch(0.12 0.015 265 / 0.75);
 }
 
+/* ---------- Tema 2: Claymorphism ----------
+ * Permukaan seperti tanah liat yang menggembung: warna pastel, sudut sangat membulat,
+ * bayangan luar berwarna yang lembut, ditambah sorot putih di kiri atas dan bayangan gelap
+ * di kanan bawah bagian dalam. Tombol utama berwarna gradasi.
+ */
+[data-tema=clay] {
+  --radius: 1.5rem;
+  --page: oklch(0.945 0.03 295);
+  --background: oklch(0.985 0.012 295);
+  --foreground: oklch(0.27 0.05 295);
+  --primary: oklch(0.54 0.22 295);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.025 330);
+  --secondary-foreground: oklch(0.3 0.06 330);
+  --muted: oklch(0.935 0.03 295);
+  --muted-foreground: oklch(0.46 0.05 295);
+  --accent: oklch(0.94 0.045 330);
+  --accent-foreground: oklch(0.3 0.06 295);
+  --destructive: oklch(0.58 0.23 20);
+  --border: oklch(0.75 0.06 295 / 0.35);
+  --input: oklch(0.75 0.06 295 / 0.35);
+  --ring: oklch(0.62 0.2 295);
+  --card-bg: var(--background);
+  --card-edge: oklch(1 0 0 / 0.85);
+
+  --sh-raised:
+    0 10px 24px -4px oklch(0.5 0.14 295 / 0.28),
+    inset 3px 3px 7px oklch(1 0 0 / 0.95),
+    inset -5px -5px 10px oklch(0.7 0.1 295 / 0.25);
+  --sh-raised-sm:
+    0 6px 14px -3px oklch(0.5 0.14 295 / 0.3),
+    inset 2px 2px 5px oklch(1 0 0 / 0.9),
+    inset -3px -3px 6px oklch(0.7 0.1 295 / 0.25);
+  --sh-inset:
+    inset 4px 4px 9px oklch(0.6 0.1 295 / 0.28),
+    inset -3px -3px 8px oklch(1 0 0 / 0.9);
+  --sh-nav-up:
+    0 -8px 24px -6px oklch(0.5 0.14 295 / 0.3),
+    inset 0 3px 6px oklch(1 0 0 / 0.9);
+  --sh-nav-down:
+    0 8px 24px -6px oklch(0.5 0.14 295 / 0.3),
+    inset 0 -3px 6px oklch(0.7 0.1 295 / 0.2);
+  --sh-overlay:
+    0 24px 48px -8px oklch(0.4 0.14 295 / 0.4),
+    inset 4px 4px 8px oklch(1 0 0 / 0.95),
+    inset -5px -5px 10px oklch(0.7 0.1 295 / 0.25);
+  --sh-sheet:
+    0 -16px 40px -8px oklch(0.4 0.14 295 / 0.4),
+    inset 0 4px 8px oklch(1 0 0 / 0.95);
+  --sh-toast:
+    0 8px 20px -4px oklch(0.5 0.14 295 / 0.32),
+    inset 2px 2px 5px oklch(1 0 0 / 0.9),
+    inset -3px -3px 6px oklch(0.7 0.1 295 / 0.22);
+  --sh-close:
+    0 3px 8px -2px oklch(0.5 0.14 295 / 0.35),
+    inset 1px 1px 3px oklch(1 0 0 / 0.9);
+}
+
+[data-tema=clay].dark {
+  --page: oklch(0.2 0.04 295);
+  --background: oklch(0.285 0.045 295);
+  --foreground: oklch(0.96 0.01 295);
+  --primary: oklch(0.7 0.18 300);
+  --primary-foreground: oklch(0.18 0.04 295);
+  --secondary: oklch(0.3 0.05 330);
+  --secondary-foreground: oklch(0.96 0.01 330);
+  --muted: oklch(0.25 0.045 295);
+  --muted-foreground: oklch(0.74 0.04 295);
+  --accent: oklch(0.33 0.06 330);
+  --accent-foreground: oklch(0.96 0.01 295);
+  --destructive: oklch(0.7 0.19 20);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.7 0.18 300);
+  --card-bg: var(--background);
+  --card-edge: oklch(1 0 0 / 0.1);
+
+  --sh-raised:
+    0 10px 24px -4px oklch(0.08 0.05 295 / 0.65),
+    inset 3px 3px 7px oklch(1 0 0 / 0.12),
+    inset -5px -5px 10px oklch(0 0 0 / 0.35);
+  --sh-raised-sm:
+    0 6px 14px -3px oklch(0.08 0.05 295 / 0.65),
+    inset 2px 2px 5px oklch(1 0 0 / 0.12),
+    inset -3px -3px 6px oklch(0 0 0 / 0.32);
+  --sh-inset:
+    inset 4px 4px 9px oklch(0 0 0 / 0.45),
+    inset -3px -3px 8px oklch(1 0 0 / 0.07);
+  --sh-nav-up:
+    0 -8px 24px -6px oklch(0.08 0.05 295 / 0.65),
+    inset 0 3px 6px oklch(1 0 0 / 0.1);
+  --sh-nav-down:
+    0 8px 24px -6px oklch(0.08 0.05 295 / 0.65),
+    inset 0 -3px 6px oklch(0 0 0 / 0.3);
+  --sh-overlay:
+    0 24px 48px -8px oklch(0.05 0.05 295 / 0.75),
+    inset 4px 4px 8px oklch(1 0 0 / 0.12),
+    inset -5px -5px 10px oklch(0 0 0 / 0.35);
+  --sh-sheet:
+    0 -16px 40px -8px oklch(0.05 0.05 295 / 0.75),
+    inset 0 4px 8px oklch(1 0 0 / 0.12);
+  --sh-toast:
+    0 8px 20px -4px oklch(0.08 0.05 295 / 0.65),
+    inset 2px 2px 5px oklch(1 0 0 / 0.12),
+    inset -3px -3px 6px oklch(0 0 0 / 0.3);
+  --sh-close:
+    0 3px 8px -2px oklch(0.08 0.05 295 / 0.6),
+    inset 1px 1px 3px oklch(1 0 0 / 0.14);
+}
+
 @theme inline {
+  /* Sudut ikut variabel --radius supaya tiap tema punya kebulatan sendiri.
+     Pada neumorphism (1rem) nilainya sama dengan bawaan Tailwind. */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 0.75);
+  --radius-2xl: var(--radius);
+  --radius-3xl: calc(var(--radius) * 1.5);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -68,25 +204,33 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--page);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
   }
 }
 
-/* ---------- Neumorphism ---------- */
+/* ---------- Utilitas bayangan (mengikuti tema aktif) ---------- */
 @utility neu-raised {
-  box-shadow: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
+  box-shadow: var(--sh-raised);
 }
 @utility neu-raised-sm {
-  box-shadow: 3px 3px 6px var(--neu-dark), -3px -3px 6px var(--neu-light);
+  box-shadow: var(--sh-raised-sm);
 }
 @utility neu-inset {
-  box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+  box-shadow: var(--sh-inset);
 }
 @utility neu-nav-up {
-  box-shadow: 0 -6px 16px var(--neu-dark), 0 -1px 0 var(--neu-light);
+  box-shadow: var(--sh-nav-up);
 }
 @utility neu-nav-down {
-  box-shadow: 0 6px 16px var(--neu-dark), 0 1px 0 var(--neu-light);
+  box-shadow: var(--sh-nav-down);
+}
+@utility neu-overlay {
+  box-shadow: var(--sh-overlay);
+}
+@utility neu-sheet {
+  box-shadow: var(--sh-sheet);
 }
 
 @layer components {
@@ -97,42 +241,43 @@
   .flex.gap-2:has(> button, > a) {
     gap: 0.875rem !important;
   }
-  /* Semua kartu halaman (kotak "rounded-lg border") otomatis timbul, tanpa garis tepi. */
+  /* Semua kartu halaman (kotak "rounded-lg border") otomatis timbul */
   .rounded-lg.border:not(.border-dashed):not([class*="border-destructive"]) {
-    border-color: transparent;
-    box-shadow: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
+    background-color: var(--card-bg);
+    border-color: var(--card-edge);
+    box-shadow: var(--sh-raised);
   }
   /* Kartu yang bisa diketuk terasa tertekan */
   a.rounded-lg.border:active,
   button.rounded-lg.border:active {
-    box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+    box-shadow: var(--sh-inset);
   }
   /* Kotak ringkasan "bg-muted" jadi cekung */
   div.rounded-lg.bg-muted {
-    box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+    box-shadow: var(--sh-inset);
   }
   /* Isian pilihan (select) ikut cekung */
   select {
     border-color: transparent !important;
     background-color: var(--background) !important;
     border-radius: var(--radius-md) !important;
-    box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light) !important;
+    box-shadow: var(--sh-inset) !important;
   }
 }
 
-/* Toast (sonner) mengikuti tema neumorphism: timbul, lembut, dengan strip warna di kiri */
+/* ---------- Toast (sonner) ---------- */
 [data-sonner-toaster] {
   --normal-bg: var(--background);
   --normal-text: var(--foreground);
   --normal-border: transparent;
-  --border-radius: 1rem;
+  --border-radius: var(--radius);
 }
 [data-sonner-toast].neu-toast {
   font-family: inherit;
   font-size: 0.875rem;
   padding: 0.875rem 1rem;
   border-left: 4px solid var(--ring);
-  box-shadow: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light);
+  box-shadow: var(--sh-toast);
 }
 [data-sonner-toast].neu-toast-success {
   border-left-color: oklch(0.65 0.17 155);
@@ -147,13 +292,46 @@
   background: var(--background);
   color: var(--muted-foreground);
   border-color: transparent;
-  box-shadow: 2px 2px 5px var(--neu-dark), -2px -2px 5px var(--neu-light);
+  box-shadow: var(--sh-close);
 }
 
-@layer base {
-  body {
-    -webkit-font-smoothing: antialiased;
-  }
+/* ---------- Detail khusus Claymorphism ---------- */
+/* Latar halaman: gumpalan warna pastel yang lembut */
+[data-tema=clay] body {
+  background-image:
+    radial-gradient(42rem 30rem at -5% -5%, oklch(0.92 0.08 340 / 0.55), transparent 60%),
+    radial-gradient(42rem 30rem at 105% 0%, oklch(0.92 0.07 230 / 0.5), transparent 60%),
+    radial-gradient(42rem 30rem at 50% 112%, oklch(0.94 0.08 90 / 0.45), transparent 60%);
+  background-attachment: fixed;
+}
+[data-tema=clay].dark body {
+  background-image:
+    radial-gradient(42rem 30rem at -5% -5%, oklch(0.34 0.12 340 / 0.45), transparent 60%),
+    radial-gradient(42rem 30rem at 105% 0%, oklch(0.34 0.1 250 / 0.4), transparent 60%),
+    radial-gradient(42rem 30rem at 50% 112%, oklch(0.32 0.08 300 / 0.4), transparent 60%);
+}
+/* Tombol utama dan hapus: gradasi seperti permukaan yang menggembung */
+[data-tema=clay] :is(button, a).bg-primary {
+  background-image: linear-gradient(160deg, color-mix(in oklch, var(--primary) 68%, white), var(--primary));
+}
+[data-tema=clay] :is(button, a).bg-destructive {
+  background-image: linear-gradient(160deg, color-mix(in oklch, var(--destructive) 68%, white), var(--destructive));
+}
+/* Judul lebih tebal dan tombol terasa kenyal saat ditekan */
+[data-tema=clay] :is(h1, h2) {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+[data-tema=clay] :is(button, a):not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+[data-tema=clay] :is(button, a) {
+  transition-property: transform, box-shadow, background-color, color, filter;
+  transition-duration: 150ms;
+}
+/* Tabel: kepala tabel berwarna pastel, bukan abu-abu */
+[data-tema=clay] thead.bg-muted {
+  background-color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Sheet } from "@/components/sheet";
 import { ListSkeleton } from "@/components/states";
+import { ThemePicker } from "@/components/theme-picker";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -102,6 +103,7 @@ export default function AppLayout() {
               {profile?.nama ?? "Pengguna"}
               {profile ? ` (${profile.role})` : ""}
             </span>
+            <ThemePicker />
             <Button
               variant="outline"
               size="sm"

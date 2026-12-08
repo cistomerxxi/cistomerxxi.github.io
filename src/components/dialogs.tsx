@@ -121,7 +121,7 @@ function DialogHost({
       onClick={(e) => {
         if (e.target === e.currentTarget) finish(false);
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-0 bg-background p-0 text-foreground shadow-[10px_10px_24px_var(--neu-dark),-6px_-6px_18px_var(--neu-light)] backdrop:bg-black/40 backdrop:backdrop-blur-sm"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-0 bg-background p-0 text-foreground neu-overlay backdrop:bg-black/40 backdrop:backdrop-blur-sm"
     >
       <form
         method="dialog"
