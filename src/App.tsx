@@ -87,7 +87,22 @@ export default function App() {
           </ErrorBoundary>
         </DialogProvider>
       </AuthProvider>
-      <Toaster richColors position="top-center" />
+      <Toaster
+        position="top-center"
+        closeButton
+        duration={3500}
+        visibleToasts={3}
+        offset={16}
+        mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)", left: 16, right: 16 }}
+        toastOptions={{
+          classNames: {
+            toast: "neu-toast",
+            success: "neu-toast-success",
+            error: "neu-toast-error",
+            warning: "neu-toast-warning",
+          },
+        }}
+      />
     </QueryClientProvider>
   );
 }
