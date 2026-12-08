@@ -16,6 +16,10 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
+      workbox: {
+        // /2 adalah aplikasi lain di domain yang sama
+        navigateFallbackDenylist: [/^\/2(\/|\?|$)/],
+      },
       manifest: {
         name: "elte dua",
         short_name: "elte dua",
