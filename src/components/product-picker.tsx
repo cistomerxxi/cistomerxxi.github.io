@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,15 @@ export function ProductPicker({
 }) {
   const [q, setQ] = useState("");
   const [kata, setKata] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Setelah produk dipilih: hasil hilang, kolom cari kosong, siap mengetik barang berikutnya
+  const pilih = (p: PickerProduct) => {
+    onPick(p);
+    setQ("");
+    setKata("");
+    inputRef.current?.focus();
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setKata(q.trim().toLowerCase()), 250);
@@ -76,6 +85,7 @@ export function ProductPicker({
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
+          ref={inputRef}
           type="search"
           aria-label="Cari produk"
           placeholder="Cari nama produk atau brand"
@@ -122,7 +132,7 @@ export function ProductPicker({
               <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => onPick(p)}
+                  onClick={() => pilih(p)}
                   className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-accent/50"
                 >
                   <span className="min-w-0">
